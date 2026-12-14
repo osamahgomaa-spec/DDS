@@ -14,6 +14,8 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <!-- Chart.js for Power BI style analytics -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- SheetJS (XLSX) for Real Excel Export -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 
     <script>
         tailwind.config = {
@@ -131,8 +133,24 @@
                     </button>
                 </nav>
 
-                <!-- Global Actions, Language Switcher & Live Standup Timer -->
-                <div class="flex items-center gap-2">
+                <!-- Global Actions, Export Excel, Language Switcher & Live Standup Timer -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Hidden Excel File Input -->
+                    <input type="file" id="excel-file-input" accept=".xlsx,.xls" class="hidden" onchange="handleExcelUpload(event)">
+
+                    <!-- Sync / Import Excel Button -->
+                    <button onclick="openModal('excelSyncModal')" class="flex items-center gap-1.5 bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-400/40 text-xs sm:text-sm font-bold px-3 py-1.5 rounded-xl transition-all shadow-sm relative" title="Sync or Import Excel Dataset">
+                        <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        <span data-i18n="btnSyncExcel">مزامنة Excel</span>
+                    </button>
+
+                    <!-- Export Dataset to Excel Button -->
+                    <button onclick="exportToExcel()" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/40 text-xs sm:text-sm font-bold px-3 py-1.5 rounded-xl transition-all shadow-sm" title="Export Dataset to Excel (.xlsx)">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                        <span data-i18n="btnExportExcel">تصدير Excel</span>
+                    </button>
+
                     <!-- Language Toggle Button -->
                     <button onclick="toggleLanguage()" id="lang-toggle-btn" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-600 text-xs sm:text-sm font-bold px-3 py-1.5 rounded-xl transition-all shadow-sm" title="Switch Language / تغيير اللغة">
                         <i data-lucide="globe" class="w-4 h-4"></i>
@@ -140,7 +158,7 @@
                     </button>
 
                     <!-- Live Standup Timer -->
-                    <div class="hidden xl:flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700 text-xs">
+                    <div class="hidden 2xl:flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700 text-xs">
                         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                         <span class="text-slate-300" data-i18n="standupLabel">اجتماع الموقع:</span>
                         <span id="standup-timer" class="font-mono font-bold text-amber-400 text-sm">15:00</span>
@@ -150,7 +168,7 @@
                     </div>
 
                     <!-- New Project Button -->
-                    <button onclick="openModal('projectModal')" class="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl shadow transition-all">
+                    <button onclick="openModal('projectModal')" class="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-xl shadow transition-all">
                         <i data-lucide="plus-circle" class="w-4 h-4"></i>
                         <span data-i18n="btnNewProject">مشروع جديد</span>
                     </button>
@@ -183,7 +201,7 @@
 
             <div class="flex items-center gap-2 text-xs text-slate-500">
                 <span data-i18n="lastUpdatedLabel">آخر تحديث للبيانات:</span>
-                <span class="font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-md" data-i18n="lastUpdatedTime">اليوم - 09:00 ص</span>
+                <span id="last-sync-badge" class="font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-md" data-i18n="lastUpdatedTime">اليوم - 09:00 ص</span>
             </div>
         </div>
     </div>
@@ -318,6 +336,10 @@
                         <p class="text-xs text-slate-500" data-i18n="tableSub">يوضح تاريخ البداية، النهاية المخططة، الفترة المتوقعة للانتهاء (Forecast)، المقاول المنفذ، والأعطال اليومية بالموقع</p>
                     </div>
                     <div class="flex items-center gap-2">
+                        <button onclick="exportToExcel()" class="flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold px-3 py-2 rounded-xl transition-all">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            <span data-i18n="btnDownloadTableExcel">تحميل الجدول Excel</span>
+                        </button>
                         <button onclick="openModal('blockerModal')" class="flex items-center gap-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold px-3 py-2 rounded-xl transition-all">
                             <i data-lucide="alert-triangle" class="w-4 h-4"></i>
                             <span data-i18n="btnReportBlocker">تسجيل عطل موقعي جديد</span>
@@ -664,6 +686,83 @@
         </div>
     </div>
 
+    <!-- Modal 4: Excel Auto-Sync & Import Settings -->
+    <div id="excelSyncModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="refresh-cw" class="w-5 h-5 text-blue-600"></i>
+                    <span data-i18n="modalSyncTitle">مزامنة وتحديث البيانات من Excel تلقائياً</span>
+                </h3>
+                <button onclick="closeModal('excelSyncModal')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-5">
+                <!-- Option 1: Instant Local File Import -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+                    <div class="flex items-center justify-between gap-3 flex-wrap">
+                        <div>
+                            <h4 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                                <i data-lucide="upload-cloud" class="w-4 h-4 text-emerald-600"></i>
+                                <span data-i18n="syncOpt1Title">1. استيراد فوري من ملف Excel (.xlsx)</span>
+                            </h4>
+                            <p class="text-xs text-slate-500 mt-1" data-i18n="syncOpt1Desc">اختر ملف Excel المعدّل من جهازك لتحديث جميع الجداول والرسوم فوراً.</p>
+                        </div>
+                        <button type="button" onclick="document.getElementById('excel-file-input').click()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition-all flex items-center gap-1.5">
+                            <i data-lucide="file-up" class="w-4 h-4"></i>
+                            <span data-i18n="btnChooseExcel">اختيار ملف Excel</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Option 2: Automatic Cloud Sync -->
+                <div class="bg-blue-50/60 border border-blue-200 rounded-xl p-4 space-y-3">
+                    <div>
+                        <h4 class="text-sm font-bold text-blue-950 flex items-center gap-1.5">
+                            <i data-lucide="cloud-cog" class="w-4 h-4 text-blue-600"></i>
+                            <span data-i18n="syncOpt2Title">2. المزامنة التلقائية الحية (Auto-Sync URL)</span>
+                        </h4>
+                        <p class="text-xs text-slate-600 mt-1 leading-relaxed" data-i18n="syncOpt2Desc">
+                            اربط رابط ملف Excel سحابي (رابط Power Automate لـ OneDrive/SharePoint أو رابط Google Sheets المنشور) أو اتركه فارغاً ليقرأ تلقائياً ملف <strong>data.xlsx</strong> من نفس مجلد الاستضافة على GitHub.
+                        </p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="lblSyncUrl">رابط ملف Excel / API السحابي (اختياري)</label>
+                        <input type="url" id="cloud-sync-url" dir="ltr" placeholder="https://.../data.xlsx or Power Automate HTTP URL" class="w-full border border-slate-300 bg-white rounded-xl px-3.5 py-2 text-xs font-mono focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                        <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700">
+                            <input type="checkbox" id="cloud-auto-interval" class="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500">
+                            <span data-i18n="lblAutoRefresh">تحديث تلقائي كل 60 ثانية</span>
+                        </label>
+
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="triggerManualCloudSync()" class="bg-white hover:bg-slate-100 text-blue-700 border border-blue-300 text-xs font-bold px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5">
+                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                <span data-i18n="btnSyncNow">مزامنة الآن</span>
+                            </button>
+                            <button type="button" onclick="saveSyncSettings()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow transition-all" data-i18n="btnSaveSync">حفظ الإعدادات</button>
+                        </div>
+                    </div>
+
+                    <div id="sync-feedback-box" class="text-[11px] font-semibold text-slate-600 bg-white/80 px-3 py-2 rounded-lg border border-blue-100">
+                        <span data-i18n="syncStatusIdle">الحالة: جاهز للمزامنة (يفحص ./data.xlsx تلقائياً عند الفتح)</span>
+                    </div>
+                </div>
+
+                <!-- Option 3: Reset to Default Data -->
+                <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                    <span class="text-xs text-slate-500" data-i18n="resetHint">هل تريد استعادة البيانات التجريبية الأصلية؟</span>
+                    <button type="button" id="reset-data-btn" onclick="resetToDefaults()" class="text-xs font-bold text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-3 py-1.5 rounded-lg transition-all" data-i18n="btnResetDefaults">استعادة البيانات الافتراضية</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast Notification Container -->
     <div id="toast-container" class="fixed bottom-5 ltr:right-5 rtl:left-5 z-50 space-y-2"></div>
 
@@ -676,6 +775,9 @@
             ar: {
                 langBtnText: "English",
                 appTitle: "Engineering Projects DDS",
+                btnSyncExcel: "مزامنة Excel",
+                btnExportExcel: "تصدير Excel",
+                btnDownloadTableExcel: "تحميل الجدول Excel",
                 tabOverview: "نظرة عامة & المشاريع",
                 tabKanban: "Daily Stand-up (Kanban)",
                 tabRaci: "مصفوفة المسؤوليات (RACI)",
@@ -786,17 +888,38 @@
                 optDone: "مكتمل (Done)",
                 btnAddBoard: "إضافة للوحة",
                 toastTaskMoved: "تم نقل المهمة إلى:",
-                toastProjUpdated: "تم تحديث بيانات المشروع بنجاح",
+                toastProjUpdated: "تم تحديث بيانات المشروع وحفظها",
                 toastProjAdded: "تم إضافة مشروع المقاولات الجديد",
                 toastBlockerAdded: "تم تسجيل العطل الموقعي وإضافته للوحة Stand-up",
                 toastBlockerResolved: "تم إغلاق العطل بنجاح!",
                 toastTaskAdded: "تمت إضافة المهمة إلى لوحة Kanban",
                 toastRaciUpdated: "تم تحديث مصفوفة RACI إلى",
-                toastTimerEnded: "انتهى وقت اجتماع الموقع اليومي (15 دقيقة)"
+                toastTimerEnded: "انتهى وقت اجتماع الموقع اليومي (15 دقيقة)",
+                toastExportSuccess: "تم تصدير جميع الجداول إلى ملف Excel بنجاح!",
+                modalSyncTitle: "مزامنة وتحديث البيانات من Excel تلقائياً",
+                syncOpt1Title: "1. استيراد فوري من ملف Excel (.xlsx)",
+                syncOpt1Desc: "اختر ملف Excel المعدّل من جهازك لتحديث جميع الجداول والرسوم فوراً.",
+                btnChooseExcel: "اختيار ملف Excel",
+                syncOpt2Title: "2. المزامنة التلقائية الحية (Auto-Sync URL)",
+                syncOpt2Desc: "اربط رابط ملف Excel سحابي (رابط Power Automate لـ OneDrive/SharePoint أو رابط Google Sheets المنشور) أو اتركه فارغاً ليقرأ تلقائياً ملف data.xlsx من نفس مجلد الاستضافة على GitHub.",
+                lblSyncUrl: "رابط ملف Excel / API السحابي (اختياري)",
+                lblAutoRefresh: "تحديث تلقائي كل 60 ثانية",
+                btnSyncNow: "مزامنة الآن",
+                btnSaveSync: "حفظ الإعدادات",
+                syncStatusIdle: "الحالة: جاهز للمزامنة (يفحص ./data.xlsx تلقائياً عند الفتح)",
+                resetHint: "هل تريد استعادة البيانات التجريبية الأصلية؟",
+                btnResetDefaults: "استعادة البيانات الافتراضية",
+                toastImportSuccess: "تم استيراد وتحديث كافة البيانات من ملف Excel بنجاح!",
+                toastSyncSuccess: "تمت المزامنة التلقائية من Excel بنجاح!",
+                toastSyncSaved: "تم حفظ إعدادات المزامنة التلقائية",
+                toastResetDone: "تمت استعادة البيانات الافتراضية بنجاح"
             },
             en: {
                 langBtnText: "عربي",
                 appTitle: "Engineering Projects DDS",
+                btnSyncExcel: "Excel Sync",
+                btnExportExcel: "Export Excel",
+                btnDownloadTableExcel: "Download Excel",
                 tabOverview: "Overview & Projects",
                 tabKanban: "Daily Stand-up (Kanban)",
                 tabRaci: "RACI Responsibility Matrix",
@@ -907,18 +1030,36 @@
                 optDone: "Done",
                 btnAddBoard: "Add to Board",
                 toastTaskMoved: "Task moved to:",
-                toastProjUpdated: "Project updated successfully",
+                toastProjUpdated: "Project updated & saved successfully",
                 toastProjAdded: "New contracting project added",
                 toastBlockerAdded: "Site blocker logged and added to Stand-up board",
                 toastBlockerResolved: "Blocker resolved successfully!",
                 toastTaskAdded: "Task added to Kanban board",
                 toastRaciUpdated: "RACI role updated to",
-                toastTimerEnded: "Daily 15-minute stand-up meeting time is up!"
+                toastTimerEnded: "Daily 15-minute stand-up meeting time is up!",
+                toastExportSuccess: "All datasets exported to Excel (.xlsx) successfully!",
+                modalSyncTitle: "Excel Auto-Sync & Live Data Import",
+                syncOpt1Title: "1. Instant Local Excel Import (.xlsx)",
+                syncOpt1Desc: "Select your updated Excel file from your device to refresh all dashboards immediately.",
+                btnChooseExcel: "Choose Excel File",
+                syncOpt2Title: "2. Automatic Cloud Sync (Live URL)",
+                syncOpt2Desc: "Paste a cloud Excel URL (OneDrive/SharePoint Power Automate HTTP URL or published Google Sheets link), or leave empty to auto-fetch ./data.xlsx from your GitHub repository.",
+                lblSyncUrl: "Cloud Excel / API URL (Optional)",
+                lblAutoRefresh: "Auto-refresh every 60 seconds",
+                btnSyncNow: "Sync Now",
+                btnSaveSync: "Save Settings",
+                syncStatusIdle: "Status: Ready (Auto-checks ./data.xlsx on page load)",
+                resetHint: "Need to restore the original sample dataset?",
+                btnResetDefaults: "Reset to Default Data",
+                toastImportSuccess: "All datasets imported & updated from Excel successfully!",
+                toastSyncSuccess: "Auto-synced latest data from Excel!",
+                toastSyncSaved: "Auto-sync settings saved",
+                toastResetDone: "Default sample dataset restored"
             }
         };
 
         // ==================== INITIAL CONTRACTING / CONSTRUCTION DATA ====================
-        let projects = [
+        const defaultProjects = [
             {
                 id: 1,
                 nameAr: "إنشاء المجمع الإداري والتجاري الرئيسي",
@@ -1001,7 +1142,7 @@
             }
         ];
 
-        let kanbanTasks = [
+        const defaultKanbanTasks = [
             {
                 id: 101,
                 titleAr: "إصلاح عطل ونش الرفع البرجي بالمنطقة B",
@@ -1088,7 +1229,7 @@
             }
         ];
 
-        let dailyBlockers = [
+        const defaultDailyBlockers = [
             {
                 id: 1,
                 projectAr: "تشطيبات الواجهات الزجاجية والتكييف المركزي HVAC",
@@ -1111,8 +1252,7 @@
             }
         ];
 
-        // RACI Matrix Data for Construction PMO
-        let raciData = [
+        const defaultRaciData = [
             {
                 phaseAr: "1. اعتماد المخططات التنفيذية والرفع المساحي (Shop Drawings)",
                 phaseEn: "1. Shop Drawings & Site Surveying Approval",
@@ -1145,15 +1285,421 @@
             }
         ];
 
+        let projects = [];
+        let kanbanTasks = [];
+        let dailyBlockers = [];
+        let raciData = [];
+
+        // ==================== LOCAL STORAGE PERSISTENCE ====================
+        const STORAGE_KEY = 'engineering_projects_dds_v1';
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    projects = parsed.projects || JSON.parse(JSON.stringify(defaultProjects));
+                    kanbanTasks = parsed.kanbanTasks || JSON.parse(JSON.stringify(defaultKanbanTasks));
+                    dailyBlockers = parsed.dailyBlockers || JSON.parse(JSON.stringify(defaultDailyBlockers));
+                    raciData = parsed.raciData || JSON.parse(JSON.stringify(defaultRaciData));
+                    return;
+                }
+            } catch (e) {
+                console.warn('Could not load saved state, using defaults.');
+            }
+            projects = JSON.parse(JSON.stringify(defaultProjects));
+            kanbanTasks = JSON.parse(JSON.stringify(defaultKanbanTasks));
+            dailyBlockers = JSON.parse(JSON.stringify(defaultDailyBlockers));
+            raciData = JSON.parse(JSON.stringify(defaultRaciData));
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    projects,
+                    kanbanTasks,
+                    dailyBlockers,
+                    raciData
+                }));
+            } catch (e) {
+                console.warn('Could not save state to localStorage.');
+            }
+        }
+
+        // ==================== EXPORT DATASET TO EXCEL (.XLSX) ====================
+        function exportToExcel() {
+            if (typeof XLSX === 'undefined') {
+                showToast('Excel library is loading, please try again.');
+                return;
+            }
+
+            const wb = XLSX.utils.book_new();
+
+            // 1. Projects & Schedule Sheet
+            const projectsSheetData = projects.map(p => ({
+                "Project ID": p.id,
+                "Project Name (AR)": p.nameAr,
+                "Project Name (EN)": p.nameEn,
+                "Contractor (AR)": p.vendorAr,
+                "Contractor (EN)": p.vendorEn,
+                "Start Date": p.startDate,
+                "Planned End Date": p.endDate,
+                "Forecast Completion": p.forecastDate,
+                "Progress (%)": p.progress,
+                "Status": p.status,
+                "Project Manager (AR)": p.ownerAr,
+                "Project Manager (EN)": p.ownerEn,
+                "Daily Site Issues (AR)": p.dailyIssueAr,
+                "Daily Site Issues (EN)": p.dailyIssueEn
+            }));
+            const wsProjects = XLSX.utils.json_to_sheet(projectsSheetData);
+            wsProjects['!cols'] = [
+                { wch: 12 }, { wch: 38 }, { wch: 38 }, { wch: 28 }, { wch: 28 },
+                { wch: 14 }, { wch: 16 }, { wch: 18 }, { wch: 14 }, { wch: 14 },
+                { wch: 22 }, { wch: 22 }, { wch: 45 }, { wch: 45 }
+            ];
+            XLSX.utils.book_append_sheet(wb, wsProjects, "Projects_Schedule");
+
+            // 2. Daily Stand-up Kanban Sheet
+            const kanbanSheetData = kanbanTasks.map(t => ({
+                "Task ID": t.id,
+                "Task Title (AR)": t.titleAr,
+                "Task Title (EN)": t.titleEn,
+                "Project (AR)": t.projectAr,
+                "Project (EN)": t.projectEn,
+                "Assignee (AR)": t.assigneeAr,
+                "Assignee (EN)": t.assigneeEn,
+                "Kanban Status": t.status.toUpperCase(),
+                "Priority": t.priorityEn,
+                "Blocker Note (AR)": t.blockerNoteAr || "-",
+                "Blocker Note (EN)": t.blockerNoteEn || "-"
+            }));
+            const wsKanban = XLSX.utils.json_to_sheet(kanbanSheetData);
+            wsKanban['!cols'] = [
+                { wch: 12 }, { wch: 38 }, { wch: 38 }, { wch: 35 }, { wch: 35 },
+                { wch: 25 }, { wch: 25 }, { wch: 16 }, { wch: 14 }, { wch: 35 }, { wch: 35 }
+            ];
+            XLSX.utils.book_append_sheet(wb, wsKanban, "Daily_Standup_Kanban");
+
+            // 3. Critical Daily Blockers Sheet
+            const blockersSheetData = dailyBlockers.map(b => ({
+                "Blocker ID": b.id,
+                "Affected Project (AR)": b.projectAr,
+                "Affected Project (EN)": b.projectEn,
+                "Severity": b.severity,
+                "Description (AR)": b.descAr,
+                "Description (EN)": b.descEn,
+                "Action Owner (AR)": b.ownerAr,
+                "Action Owner (EN)": b.ownerEn
+            }));
+            const wsBlockers = XLSX.utils.json_to_sheet(blockersSheetData);
+            wsBlockers['!cols'] = [
+                { wch: 12 }, { wch: 35 }, { wch: 35 }, { wch: 14 },
+                { wch: 45 }, { wch: 45 }, { wch: 25 }, { wch: 25 }
+            ];
+            XLSX.utils.book_append_sheet(wb, wsBlockers, "Daily_Blockers");
+
+            // 4. RACI Responsibility Matrix Sheet
+            const raciSheetData = raciData.map(r => ({
+                "Execution Phase (AR)": r.phaseAr,
+                "Execution Phase (EN)": r.phaseEn,
+                "Dept. Head": r.deptHead,
+                "Project Manager": r.pmoLead,
+                "Site Engineer": r.techLead,
+                "Contractor PM": r.vendorPm,
+                "QA/QC Consultant": r.qaRisk,
+                "HSE Officer": r.infoSec
+            }));
+            const wsRaci = XLSX.utils.json_to_sheet(raciSheetData);
+            wsRaci['!cols'] = [
+                { wch: 45 }, { wch: 45 }, { wch: 14 }, { wch: 18 },
+                { wch: 16 }, { wch: 16 }, { wch: 18 }, { wch: 14 }
+            ];
+            XLSX.utils.book_append_sheet(wb, wsRaci, "RACI_Matrix");
+
+            // Generate File Name with Today's Date
+            const today = new Date().toISOString().split('T')[0];
+            XLSX.writeFile(wb, `Engineering_Projects_DDS_${today}.xlsx`);
+            showToast(i18n[currentLang].toastExportSuccess);
+        }
+
+        // ==================== IMPORT & AUTO-SYNC FROM EXCEL (.XLSX / CLOUD) ====================
+        const SYNC_CFG_KEY = 'engineering_projects_dds_sync_cfg';
+        let syncIntervalTimer = null;
+
+        function formatExcelDate(val) {
+            if (!val) return new Date().toISOString().split('T')[0];
+            if (typeof val === 'number') {
+                const utcDays = Math.floor(val - 25569);
+                const date = new Date(utcDays * 86400 * 1000);
+                return date.toISOString().split('T')[0];
+            }
+            const str = String(val).trim();
+            const parsed = new Date(str);
+            if (!isNaN(parsed.getTime()) && str.length >= 8) {
+                return parsed.toISOString().split('T')[0];
+            }
+            return str;
+        }
+
+        function applyParsedSheets(sheetsObj) {
+            let updatedAny = false;
+
+            // 1. Projects_Schedule
+            if (Array.isArray(sheetsObj.Projects_Schedule) && sheetsObj.Projects_Schedule.length > 0) {
+                projects = sheetsObj.Projects_Schedule.map((row, idx) => {
+                    const nameAr = row["Project Name (AR)"] || row["Project Name (EN)"] || `مشروع ${idx + 1}`;
+                    const nameEn = row["Project Name (EN)"] || row["Project Name (AR)"] || `Project ${idx + 1}`;
+                    const vendorAr = row["Contractor (AR)"] || row["Contractor (EN)"] || "-";
+                    const vendorEn = row["Contractor (EN)"] || row["Contractor (AR)"] || "-";
+                    const ownerAr = row["Project Manager (AR)"] || row["Project Manager (EN)"] || "-";
+                    const ownerEn = row["Project Manager (EN)"] || row["Project Manager (AR)"] || "-";
+                    const issueAr = row["Daily Site Issues (AR)"] || row["Daily Site Issues (EN)"] || "لا يوجد";
+                    const issueEn = row["Daily Site Issues (EN)"] || row["Daily Site Issues (AR)"] || "None";
+                    const rawProgress = Number(row["Progress (%)"]);
+                    const progress = isNaN(rawProgress) ? 0 : Math.min(100, Math.max(0, rawProgress));
+                    const validStatuses = ["On Track", "At Risk", "Delayed", "Completed"];
+                    const status = validStatuses.includes(row["Status"]) ? row["Status"] : "On Track";
+
+                    return {
+                        id: Number(row["Project ID"]) || (idx + 1),
+                        nameAr: String(nameAr),
+                        nameEn: String(nameEn),
+                        vendorAr: String(vendorAr),
+                        vendorEn: String(vendorEn),
+                        startDate: formatExcelDate(row["Start Date"]),
+                        endDate: formatExcelDate(row["Planned End Date"]),
+                        forecastDate: formatExcelDate(row["Forecast Completion"]),
+                        progress: progress,
+                        status: status,
+                        ownerAr: String(ownerAr),
+                        ownerEn: String(ownerEn),
+                        dailyIssueAr: String(issueAr),
+                        dailyIssueEn: String(issueEn)
+                    };
+                });
+                updatedAny = true;
+            }
+
+            // 2. Daily_Standup_Kanban
+            if (Array.isArray(sheetsObj.Daily_Standup_Kanban) && sheetsObj.Daily_Standup_Kanban.length > 0) {
+                kanbanTasks = sheetsObj.Daily_Standup_Kanban.map((row, idx) => {
+                    const rawStatus = String(row["Kanban Status"] || "todo").toLowerCase().replace(/\s+/g, '');
+                    const validCols = ["todo", "inprogress", "blocked", "done"];
+                    const status = validCols.includes(rawStatus) ? rawStatus : "todo";
+                    const noteAr = row["Blocker Note (AR)"] === "-" ? "" : (row["Blocker Note (AR)"] || "");
+                    const noteEn = row["Blocker Note (EN)"] === "-" ? "" : (row["Blocker Note (EN)"] || "");
+
+                    return {
+                        id: Number(row["Task ID"]) || (100 + idx + 1),
+                        titleAr: String(row["Task Title (AR)"] || row["Task Title (EN)"] || `مهمة ${idx + 1}`),
+                        titleEn: String(row["Task Title (EN)"] || row["Task Title (AR)"] || `Task ${idx + 1}`),
+                        projectAr: String(row["Project (AR)"] || row["Project (EN)"] || ""),
+                        projectEn: String(row["Project (EN)"] || row["Project (AR)"] || ""),
+                        assigneeAr: String(row["Assignee (AR)"] || row["Assignee (EN)"] || "-"),
+                        assigneeEn: String(row["Assignee (EN)"] || row["Assignee (AR)"] || "-"),
+                        status: status,
+                        priorityAr: String(row["Priority"] || "متوسط"),
+                        priorityEn: String(row["Priority"] || "Medium"),
+                        blockerNoteAr: String(noteAr),
+                        blockerNoteEn: String(noteEn)
+                    };
+                });
+                updatedAny = true;
+            }
+
+            // 3. Daily_Blockers
+            if (Array.isArray(sheetsObj.Daily_Blockers)) {
+                dailyBlockers = sheetsObj.Daily_Blockers.map((row, idx) => ({
+                    id: Number(row["Blocker ID"]) || (idx + 1),
+                    projectAr: String(row["Affected Project (AR)"] || row["Affected Project (EN)"] || ""),
+                    projectEn: String(row["Affected Project (EN)"] || row["Affected Project (AR)"] || ""),
+                    severity: String(row["Severity"] || "High"),
+                    descAr: String(row["Description (AR)"] || row["Description (EN)"] || ""),
+                    descEn: String(row["Description (EN)"] || row["Description (AR)"] || ""),
+                    ownerAr: String(row["Action Owner (AR)"] || row["Action Owner (EN)"] || "-"),
+                    ownerEn: String(row["Action Owner (EN)"] || row["Action Owner (AR)"] || "-")
+                }));
+                updatedAny = true;
+            }
+
+            // 4. RACI_Matrix
+            if (Array.isArray(sheetsObj.RACI_Matrix) && sheetsObj.RACI_Matrix.length > 0) {
+                const validRaci = ["R", "A", "C", "I"];
+                const normRole = (v) => validRaci.includes(String(v).trim().toUpperCase()) ? String(v).trim().toUpperCase() : "I";
+                raciData = sheetsObj.RACI_Matrix.map((row, idx) => ({
+                    phaseAr: String(row["Execution Phase (AR)"] || row["Execution Phase (EN)"] || `المرحلة ${idx + 1}`),
+                    phaseEn: String(row["Execution Phase (EN)"] || row["Execution Phase (AR)"] || `Phase ${idx + 1}`),
+                    deptHead: normRole(row["Dept. Head"]),
+                    pmoLead: normRole(row["Project Manager"]),
+                    techLead: normRole(row["Site Engineer"]),
+                    vendorPm: normRole(row["Contractor PM"]),
+                    qaRisk: normRole(row["QA/QC Consultant"]),
+                    infoSec: normRole(row["HSE Officer"])
+                }));
+                updatedAny = true;
+            }
+
+            if (updatedAny) {
+                saveState();
+                populateFilterDropdowns();
+                renderAll();
+                const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                document.getElementById('last-sync-badge').innerText = `Excel Sync - ${nowTime}`;
+                const dot = document.getElementById('sync-status-dot');
+                if (dot) {
+                    dot.classList.remove('bg-slate-400');
+                    dot.classList.add('bg-emerald-400', 'animate-pulse');
+                }
+            }
+            return updatedAny;
+        }
+
+        function parseWorkbookAndApply(workbook) {
+            const sheetsObj = {};
+            workbook.SheetNames.forEach(sheetName => {
+                sheetsObj[sheetName] = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName]);
+            });
+            return applyParsedSheets(sheetsObj);
+        }
+
+        function handleExcelUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const ok = parseWorkbookAndApply(workbook);
+                    if (ok) {
+                        closeModal('excelSyncModal');
+                        showToast(i18n[currentLang].toastImportSuccess);
+                    }
+                } catch (err) {
+                    console.error('Excel parse error:', err);
+                    showToast('Error reading Excel file format.');
+                }
+                event.target.value = '';
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        async function fetchAndSyncFromUrl(targetUrl, silent = false) {
+            try {
+                const separator = targetUrl.includes('?') ? '&' : '?';
+                const cacheBustedUrl = `${targetUrl}${separator}_ts=${Date.now()}`;
+                const response = await fetch(cacheBustedUrl);
+                if (!response.ok) return false;
+
+                const contentType = response.headers.get('content-type') || '';
+                let ok = false;
+
+                if (contentType.includes('application/json')) {
+                    const jsonPayload = await response.json();
+                    // Support Power Automate JSON or direct sheets object
+                    if (Array.isArray(jsonPayload)) {
+                        ok = applyParsedSheets({ Projects_Schedule: jsonPayload });
+                    } else if (jsonPayload.value && Array.isArray(jsonPayload.value)) {
+                        ok = applyParsedSheets({ Projects_Schedule: jsonPayload.value });
+                    } else {
+                        ok = applyParsedSheets(jsonPayload);
+                    }
+                } else {
+                    const arrayBuffer = await response.arrayBuffer();
+                    const workbook = XLSX.read(new Uint8Array(arrayBuffer), { type: 'array' });
+                    ok = parseWorkbookAndApply(workbook);
+                }
+
+                if (ok) {
+                    const feedbackEl = document.getElementById('sync-feedback-box');
+                    if (feedbackEl) {
+                        const timeStr = new Date().toLocaleTimeString();
+                        feedbackEl.innerText = currentLang === 'ar'
+                            ? `✓ آخر مزامنة ناجحة من Excel: الساعة ${timeStr}`
+                            : `✓ Last successful Excel sync at ${timeStr}`;
+                    }
+                    if (!silent) {
+                        showToast(i18n[currentLang].toastSyncSuccess);
+                    }
+                }
+                return ok;
+            } catch (err) {
+                if (!silent) {
+                    console.warn('Cloud sync fetch failed:', err);
+                }
+                return false;
+            }
+        }
+
+        function saveSyncSettings() {
+            const url = document.getElementById('cloud-sync-url').value.trim();
+            const autoRefresh = document.getElementById('cloud-auto-interval').checked;
+            localStorage.setItem(SYNC_CFG_KEY, JSON.stringify({ url, autoRefresh }));
+            setupAutoSyncPolling();
+            showToast(i18n[currentLang].toastSyncSaved);
+            if (url) {
+                fetchAndSyncFromUrl(url, false);
+            }
+        }
+
+        function triggerManualCloudSync() {
+            const url = document.getElementById('cloud-sync-url').value.trim() || './data.xlsx';
+            fetchAndSyncFromUrl(url, false);
+        }
+
+        function setupAutoSyncPolling() {
+            if (syncIntervalTimer) {
+                clearInterval(syncIntervalTimer);
+                syncIntervalTimer = null;
+            }
+            try {
+                const cfg = JSON.parse(localStorage.getItem(SYNC_CFG_KEY) || '{}');
+                const urlInput = document.getElementById('cloud-sync-url');
+                const chkInput = document.getElementById('cloud-auto-interval');
+                if (urlInput && cfg.url) urlInput.value = cfg.url;
+                if (chkInput) chkInput.checked = Boolean(cfg.autoRefresh);
+
+                const activeUrl = cfg.url || './data.xlsx';
+                // Always perform a silent sync check on page load
+                fetchAndSyncFromUrl(activeUrl, true);
+
+                // If auto-refresh is enabled, poll every 60 seconds
+                if (cfg.autoRefresh) {
+                    syncIntervalTimer = setInterval(() => {
+                        fetchAndSyncFromUrl(activeUrl, true);
+                    }, 60000);
+                }
+            } catch (e) {
+                console.warn('Auto-sync init skipped:', e);
+            }
+        }
+
+        function resetToDefaults() {
+            localStorage.removeItem(STORAGE_KEY);
+            projects = JSON.parse(JSON.stringify(defaultProjects));
+            kanbanTasks = JSON.parse(JSON.stringify(defaultKanbanTasks));
+            dailyBlockers = JSON.parse(JSON.stringify(defaultDailyBlockers));
+            raciData = JSON.parse(JSON.stringify(defaultRaciData));
+            saveState();
+            populateFilterDropdowns();
+            renderAll();
+            closeModal('excelSyncModal');
+            showToast(i18n[currentLang].toastResetDone);
+        }
+
         let progressChartInstance = null;
         let statusChartInstance = null;
         let draggedTaskId = null;
 
         // ==================== INITIALIZATION & LANGUAGE SWITCHING ====================
         window.onload = function() {
+            loadState();
             applyLanguageTexts();
             populateFilterDropdowns();
             renderAll();
+            setupAutoSyncPolling();
             lucide.createIcons();
         };
 
@@ -1172,7 +1718,6 @@
             const dict = i18n[currentLang];
             document.getElementById('lang-label').innerText = dict.langBtnText;
 
-            // Update all elements with data-i18n
             document.querySelectorAll('[data-i18n]').forEach(el => {
                 const key = el.getAttribute('data-i18n');
                 if (dict[key]) {
@@ -1180,7 +1725,6 @@
                 }
             });
 
-            // Update all placeholders with data-i18n-placeholder
             document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
                 const key = el.getAttribute('data-i18n-placeholder');
                 if (dict[key]) {
@@ -1282,7 +1826,6 @@
 
         function renderCharts(data) {
             const dict = i18n[currentLang];
-            // 1. Bar Chart: Progress per Project
             const ctxBar = document.getElementById('progressChart').getContext('2d');
             if (progressChartInstance) progressChartInstance.destroy();
 
@@ -1336,7 +1879,6 @@
                 }
             });
 
-            // 2. Doughnut Chart: Status Distribution
             const onTrack = data.filter(p => p.status === 'On Track' || p.status === 'Completed').length;
             const atRisk = data.filter(p => p.status === 'At Risk').length;
             const delayed = data.filter(p => p.status === 'Delayed').length;
@@ -1547,7 +2089,6 @@
             document.getElementById('count-done').innerText = counts.done;
         }
 
-        // Drag and Drop Event Handlers
         function handleDragStart(e, taskId) {
             draggedTaskId = taskId;
             e.dataTransfer.effectAllowed = 'move';
@@ -1582,6 +2123,7 @@
             
             if (task && task.status !== newStatus) {
                 task.status = newStatus;
+                saveState();
                 renderKanban();
                 lucide.createIcons();
 
@@ -1638,6 +2180,7 @@
             const current = raciData[rowIndex][roleKey];
             const next = sequence[(sequence.indexOf(current) + 1) % sequence.length];
             raciData[rowIndex][roleKey] = next;
+            saveState();
             renderRaciTable();
             showToast(`${i18n[currentLang].toastRaciUpdated} (${next})`);
         }
@@ -1727,6 +2270,7 @@
                 showToast(i18n[currentLang].toastProjAdded);
             }
 
+            saveState();
             populateFilterDropdowns();
             renderAll();
             closeModal('projectModal');
@@ -1775,6 +2319,7 @@
                 if (targetProj.status === 'On Track') targetProj.status = 'At Risk';
             }
 
+            saveState();
             e.target.reset();
             closeModal('blockerModal');
             renderAll();
@@ -1783,6 +2328,7 @@
 
         function resolveBlocker(id) {
             dailyBlockers = dailyBlockers.filter(b => b.id !== id);
+            saveState();
             renderAll();
             showToast(i18n[currentLang].toastBlockerResolved);
         }
@@ -1809,6 +2355,7 @@
                 blockerNoteEn: ''
             });
 
+            saveState();
             e.target.reset();
             closeModal('taskModal');
             renderKanban();
@@ -1836,7 +2383,6 @@
             lucide.createIcons();
         }
 
-        // 15-Minute Daily Stand-up Countdown Timer
         let timerSeconds = 15 * 60;
         let timerInterval = null;
 
@@ -1863,7 +2409,6 @@
             lucide.createIcons();
         }
 
-        // Custom Toast Notification
         function showToast(message) {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
