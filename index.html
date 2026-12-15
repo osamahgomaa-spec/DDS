@@ -14,7 +14,7 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <!-- Chart.js for Power BI style analytics -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- SheetJS (XLSX) for Real Excel Export -->
+    <!-- SheetJS (XLSX) for Real Excel Export & Import -->
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 
     <script>
@@ -717,21 +717,21 @@
                     </div>
                 </div>
 
-                <!-- Option 2: Automatic Cloud Sync -->
+                <!-- Option 2: Direct SharePoint Excel Sync -->
                 <div class="bg-blue-50/60 border border-blue-200 rounded-xl p-4 space-y-3">
                     <div>
                         <h4 class="text-sm font-bold text-blue-950 flex items-center gap-1.5">
                             <i data-lucide="cloud-cog" class="w-4 h-4 text-blue-600"></i>
-                            <span data-i18n="syncOpt2Title">2. المزامنة التلقائية الحية (Auto-Sync URL)</span>
+                            <span data-i18n="syncOpt2Title">2. المزامنة المباشرة مع ملف Excel على SharePoint</span>
                         </h4>
                         <p class="text-xs text-slate-600 mt-1 leading-relaxed" data-i18n="syncOpt2Desc">
-                            اربط رابط ملف Excel سحابي (رابط Power Automate لـ OneDrive/SharePoint أو رابط Google Sheets المنشور) أو اتركه فارغاً ليقرأ تلقائياً ملف <strong>data.xlsx</strong> من نفس مجلد الاستضافة على GitHub.
+                            ضع رابط ملف Excel من <strong>SharePoint</strong> واضغط على <strong>مزامنة الآن</strong> ليتم سحب أحدث البيانات تلقائياً، أو اتركه فارغاً لقراءة ملف <strong>data.xlsx</strong> من مجلد الاستضافة.
                         </p>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="lblSyncUrl">رابط ملف Excel / API السحابي (اختياري)</label>
-                        <input type="url" id="cloud-sync-url" dir="ltr" placeholder="https://.../data.xlsx or Power Automate HTTP URL" class="w-full border border-slate-300 bg-white rounded-xl px-3.5 py-2 text-xs font-mono focus:ring-2 focus:ring-blue-500 outline-none">
+                        <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="lblSyncUrl">رابط ملف Excel على SharePoint</label>
+                        <input type="url" id="cloud-sync-url" dir="ltr" placeholder="https://yourcompany.sharepoint.com/:x:/r/sites/..." class="w-full border border-slate-300 bg-white rounded-xl px-3.5 py-2 text-xs font-mono focus:ring-2 focus:ring-blue-500 outline-none">
                     </div>
 
                     <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
@@ -749,8 +749,8 @@
                         </div>
                     </div>
 
-                    <div id="sync-feedback-box" class="text-[11px] font-semibold text-slate-600 bg-white/80 px-3 py-2 rounded-lg border border-blue-100">
-                        <span data-i18n="syncStatusIdle">الحالة: جاهز للمزامنة (يفحص ./data.xlsx تلقائياً عند الفتح)</span>
+                    <div id="sync-feedback-box" class="text-[11px] font-semibold text-slate-600 bg-white/80 px-3 py-2 rounded-lg border border-blue-100 leading-relaxed">
+                        <span data-i18n="syncStatusIdle">الحالة: جاهز للمزامنة مع SharePoint</span>
                     </div>
                 </div>
 
@@ -761,6 +761,66 @@
                 </div>
             </div>
         </div>
+    </div>
+
+    <!-- ==================== SMART AI ASSISTANT CHATBOT WIDGET ==================== -->
+    <div id="dds-chatbot-wrapper" class="fixed bottom-5 rtl:right-5 ltr:left-5 z-50 flex flex-col items-start">
+        <!-- Chat Window -->
+        <div id="dds-chat-window" class="hidden mb-3 w-[350px] sm:w-[400px] max-w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex-col transition-all duration-200" style="height: 510px; max-height: 78vh;">
+            <!-- Chat Header -->
+            <div class="bg-gradient-to-l from-slate-900 via-slate-800 to-blue-950 text-white p-4 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="bg-amber-400 text-slate-900 p-2 rounded-xl shadow">
+                        <i data-lucide="bot" class="w-5 h-5 stroke-[2.2]"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-bold leading-tight" data-i18n="chatTitle">المساعد الذكي (DDS Assistant)</h4>
+                        <p class="text-[11px] text-emerald-300 flex items-center gap-1 mt-0.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span data-i18n="chatSubtitle">متصل ببيانات المشاريع ودليل الاستخدام</span>
+                        </p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1">
+                    <button onclick="clearChatHistory()" class="p-1.5 text-slate-300 hover:text-white hover:bg-slate-700/70 rounded-lg transition-colors" title="Clear Chat">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="toggleChat()" class="p-1.5 text-slate-300 hover:text-white hover:bg-slate-700/70 rounded-lg transition-colors" title="Close">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Quick Suggestion Prompts -->
+            <div class="bg-slate-50 border-b border-slate-200 px-3 py-2 flex items-center gap-1.5 overflow-x-auto shrink-0">
+                <button onclick="sendQuickPrompt('summary')" class="whitespace-nowrap text-[11px] font-bold bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-full transition-colors" data-i18n="chipSummary">📊 ملخص المشاريع</button>
+                <button onclick="sendQuickPrompt('blockers')" class="whitespace-nowrap text-[11px] font-bold bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-full transition-colors" data-i18n="chipBlockers">🚨 الأعطال اليومية</button>
+                <button onclick="sendQuickPrompt('kanban')" class="whitespace-nowrap text-[11px] font-bold bg-white hover:bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-1 rounded-full transition-colors" data-i18n="chipKanban">📋 شرح Kanban</button>
+                <button onclick="sendQuickPrompt('sync')" class="whitespace-nowrap text-[11px] font-bold bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-full transition-colors" data-i18n="chipSync">🔄 مزامنة SharePoint</button>
+            </div>
+
+            <!-- Messages Container -->
+            <div id="dds-chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/60 text-xs sm:text-sm">
+                <!-- Initial Welcome Message injected by JS -->
+            </div>
+
+            <!-- Input Area -->
+            <form onsubmit="handleChatSubmit(event)" class="p-3 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0">
+                <input type="text" id="dds-chat-input" data-i18n-placeholder="chatPlaceholder" placeholder="اسأل عن أي مشروع، عطل، أو طريقة استخدام..." class="flex-1 bg-slate-100 border border-slate-200 focus:bg-white focus:border-blue-500 rounded-xl px-3.5 py-2 text-xs sm:text-sm outline-none transition-all">
+                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white p-2.5 rounded-xl shadow transition-all shrink-0">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                </button>
+            </form>
+        </div>
+
+        <!-- Floating Launcher Button -->
+        <button onclick="toggleChat()" id="dds-chat-launcher" class="flex items-center gap-2.5 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-500 hover:to-indigo-600 text-white font-bold px-4 py-3 rounded-2xl shadow-xl border border-blue-400/30 transition-all hover:scale-105">
+            <div class="relative">
+                <i data-lucide="sparkles" class="w-5 h-5 text-amber-300"></i>
+                <span class="w-2 h-2 rounded-full bg-emerald-400 absolute -top-0.5 -right-0.5 animate-ping"></span>
+            </div>
+            <span class="text-xs sm:text-sm" data-i18n="chatLauncherBtn">المساعد الذكي</span>
+        </button>
     </div>
 
     <!-- Toast Notification Container -->
@@ -896,23 +956,31 @@
                 toastRaciUpdated: "تم تحديث مصفوفة RACI إلى",
                 toastTimerEnded: "انتهى وقت اجتماع الموقع اليومي (15 دقيقة)",
                 toastExportSuccess: "تم تصدير جميع الجداول إلى ملف Excel بنجاح!",
-                modalSyncTitle: "مزامنة وتحديث البيانات من Excel تلقائياً",
+                modalSyncTitle: "مزامنة وتحديث البيانات من SharePoint Excel",
                 syncOpt1Title: "1. استيراد فوري من ملف Excel (.xlsx)",
                 syncOpt1Desc: "اختر ملف Excel المعدّل من جهازك لتحديث جميع الجداول والرسوم فوراً.",
                 btnChooseExcel: "اختيار ملف Excel",
-                syncOpt2Title: "2. المزامنة التلقائية الحية (Auto-Sync URL)",
-                syncOpt2Desc: "اربط رابط ملف Excel سحابي (رابط Power Automate لـ OneDrive/SharePoint أو رابط Google Sheets المنشور) أو اتركه فارغاً ليقرأ تلقائياً ملف data.xlsx من نفس مجلد الاستضافة على GitHub.",
-                lblSyncUrl: "رابط ملف Excel / API السحابي (اختياري)",
+                syncOpt2Title: "2. المزامنة المباشرة مع ملف Excel على SharePoint",
+                syncOpt2Desc: "ضع رابط ملف Excel من SharePoint واضغط على مزامنة الآن ليتم سحب أحدث البيانات تلقائياً، أو اتركه فارغاً لقراءة ملف data.xlsx من مجلد الاستضافة.",
+                lblSyncUrl: "رابط ملف Excel على SharePoint",
                 lblAutoRefresh: "تحديث تلقائي كل 60 ثانية",
                 btnSyncNow: "مزامنة الآن",
                 btnSaveSync: "حفظ الإعدادات",
-                syncStatusIdle: "الحالة: جاهز للمزامنة (يفحص ./data.xlsx تلقائياً عند الفتح)",
+                syncStatusIdle: "الحالة: جاهز للمزامنة مع SharePoint",
                 resetHint: "هل تريد استعادة البيانات التجريبية الأصلية؟",
                 btnResetDefaults: "استعادة البيانات الافتراضية",
-                toastImportSuccess: "تم استيراد وتحديث كافة البيانات من ملف Excel بنجاح!",
-                toastSyncSuccess: "تمت المزامنة التلقائية من Excel بنجاح!",
-                toastSyncSaved: "تم حفظ إعدادات المزامنة التلقائية",
-                toastResetDone: "تمت استعادة البيانات الافتراضية بنجاح"
+                toastImportSuccess: "تم استيراد وتحديث كافة البيانات من Excel بنجاح!",
+                toastSyncSuccess: "تمت المزامنة من SharePoint Excel بنجاح!",
+                toastSyncSaved: "تم حفظ إعدادات المزامنة",
+                toastResetDone: "تمت استعادة البيانات الافتراضية بنجاح",
+                chatLauncherBtn: "المساعد الذكي",
+                chatTitle: "المساعد الذكي (DDS Assistant)",
+                chatSubtitle: "متصل ببيانات المشاريع ودليل الاستخدام",
+                chatPlaceholder: "اسأل عن أي مشروع، عطل، أو طريقة استخدام...",
+                chipSummary: "📊 ملخص المشاريع",
+                chipBlockers: "🚨 الأعطال اليومية",
+                chipKanban: "📋 شرح Kanban",
+                chipSync: "🔄 مزامنة SharePoint"
             },
             en: {
                 langBtnText: "عربي",
@@ -1038,23 +1106,31 @@
                 toastRaciUpdated: "RACI role updated to",
                 toastTimerEnded: "Daily 15-minute stand-up meeting time is up!",
                 toastExportSuccess: "All datasets exported to Excel (.xlsx) successfully!",
-                modalSyncTitle: "Excel Auto-Sync & Live Data Import",
+                modalSyncTitle: "Sync & Update Data from SharePoint Excel",
                 syncOpt1Title: "1. Instant Local Excel Import (.xlsx)",
                 syncOpt1Desc: "Select your updated Excel file from your device to refresh all dashboards immediately.",
                 btnChooseExcel: "Choose Excel File",
-                syncOpt2Title: "2. Automatic Cloud Sync (Live URL)",
-                syncOpt2Desc: "Paste a cloud Excel URL (OneDrive/SharePoint Power Automate HTTP URL or published Google Sheets link), or leave empty to auto-fetch ./data.xlsx from your GitHub repository.",
-                lblSyncUrl: "Cloud Excel / API URL (Optional)",
+                syncOpt2Title: "2. Direct Sync with SharePoint Excel File",
+                syncOpt2Desc: "Paste your SharePoint Excel file link and click Sync Now to pull the latest dataset, or leave empty to auto-fetch ./data.xlsx.",
+                lblSyncUrl: "SharePoint Excel File URL",
                 lblAutoRefresh: "Auto-refresh every 60 seconds",
                 btnSyncNow: "Sync Now",
                 btnSaveSync: "Save Settings",
-                syncStatusIdle: "Status: Ready (Auto-checks ./data.xlsx on page load)",
+                syncStatusIdle: "Status: Ready to sync with SharePoint",
                 resetHint: "Need to restore the original sample dataset?",
                 btnResetDefaults: "Reset to Default Data",
                 toastImportSuccess: "All datasets imported & updated from Excel successfully!",
-                toastSyncSuccess: "Auto-synced latest data from Excel!",
-                toastSyncSaved: "Auto-sync settings saved",
-                toastResetDone: "Default sample dataset restored"
+                toastSyncSuccess: "Synced latest data from SharePoint Excel!",
+                toastSyncSaved: "Sync settings saved",
+                toastResetDone: "Default sample dataset restored",
+                chatLauncherBtn: "Smart Assistant",
+                chatTitle: "DDS Smart Assistant",
+                chatSubtitle: "Connected to live project data & user guide",
+                chatPlaceholder: "Ask about projects, blockers, or how to use...",
+                chipSummary: "📊 Projects Summary",
+                chipBlockers: "🚨 Daily Blockers",
+                chipKanban: "📋 Kanban Guide",
+                chipSync: "🔄 SharePoint Sync"
             }
         };
 
@@ -1423,7 +1499,7 @@
             showToast(i18n[currentLang].toastExportSuccess);
         }
 
-        // ==================== IMPORT & AUTO-SYNC FROM EXCEL (.XLSX / CLOUD) ====================
+        // ==================== IMPORT & AUTO-SYNC FROM EXCEL (.XLSX / CLOUD / POWER AUTOMATE) ====================
         const SYNC_CFG_KEY = 'engineering_projects_dds_sync_cfg';
         let syncIntervalTimer = null;
 
@@ -1448,15 +1524,15 @@
             // 1. Projects_Schedule
             if (Array.isArray(sheetsObj.Projects_Schedule) && sheetsObj.Projects_Schedule.length > 0) {
                 projects = sheetsObj.Projects_Schedule.map((row, idx) => {
-                    const nameAr = row["Project Name (AR)"] || row["Project Name (EN)"] || `مشروع ${idx + 1}`;
-                    const nameEn = row["Project Name (EN)"] || row["Project Name (AR)"] || `Project ${idx + 1}`;
-                    const vendorAr = row["Contractor (AR)"] || row["Contractor (EN)"] || "-";
-                    const vendorEn = row["Contractor (EN)"] || row["Contractor (AR)"] || "-";
-                    const ownerAr = row["Project Manager (AR)"] || row["Project Manager (EN)"] || "-";
-                    const ownerEn = row["Project Manager (EN)"] || row["Project Manager (AR)"] || "-";
-                    const issueAr = row["Daily Site Issues (AR)"] || row["Daily Site Issues (EN)"] || "لا يوجد";
-                    const issueEn = row["Daily Site Issues (EN)"] || row["Daily Site Issues (AR)"] || "None";
-                    const rawProgress = Number(row["Progress (%)"]);
+                    const nameAr = row["Project Name (AR)"] || row["Project Name"] || row["Project Name (EN)"] || `مشروع ${idx + 1}`;
+                    const nameEn = row["Project Name (EN)"] || row["Project Name"] || row["Project Name (AR)"] || `Project ${idx + 1}`;
+                    const vendorAr = row["Contractor (AR)"] || row["Contractor"] || row["Contractor (EN)"] || "-";
+                    const vendorEn = row["Contractor (EN)"] || row["Contractor"] || row["Contractor (AR)"] || "-";
+                    const ownerAr = row["Project Manager (AR)"] || row["Project Manager"] || row["Project Manager (EN)"] || "-";
+                    const ownerEn = row["Project Manager (EN)"] || row["Project Manager"] || row["Project Manager (AR)"] || "-";
+                    const issueAr = row["Daily Site Issues (AR)"] || row["Daily Site Issues"] || row["Daily Site Issues (EN)"] || "لا يوجد";
+                    const issueEn = row["Daily Site Issues (EN)"] || row["Daily Site Issues"] || row["Daily Site Issues (AR)"] || "None";
+                    const rawProgress = Number(row["Progress (%)"] ?? row["Progress"]);
                     const progress = isNaN(rawProgress) ? 0 : Math.min(100, Math.max(0, rawProgress));
                     const validStatuses = ["On Track", "At Risk", "Delayed", "Completed"];
                     const status = validStatuses.includes(row["Status"]) ? row["Status"] : "On Track";
@@ -1586,19 +1662,56 @@
             reader.readAsArrayBuffer(file);
         }
 
+        function setSyncFeedback(msg, isError = false) {
+            const feedbackEl = document.getElementById('sync-feedback-box');
+            if (!feedbackEl) return;
+            feedbackEl.innerHTML = msg;
+            feedbackEl.className = isError
+                ? 'text-[11px] font-semibold text-amber-900 bg-amber-50 px-3 py-2.5 rounded-lg border border-amber-300 leading-relaxed'
+                : 'text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-3 py-2.5 rounded-lg border border-emerald-200 leading-relaxed';
+        }
+
+        function normalizeSharePointUrl(rawUrl) {
+            let url = rawUrl.trim();
+            if (url.includes('sharepoint.com')) {
+                // Convert SharePoint viewer links (/:x:/r/sites/...) to direct binary file path (/sites/...)
+                url = url.replace(/\/:[a-z]:\/[a-z]\//i, '/');
+                url = url.replace(/([?&])web=1(&|$)/i, '$1').replace(/[?&]$/, '');
+                const sep = url.includes('?') ? '&' : '?';
+                if (!url.includes('download=1')) {
+                    url = `${url}${sep}download=1`;
+                }
+            }
+            return url;
+        }
+
         async function fetchAndSyncFromUrl(targetUrl, silent = false) {
+            const normalizedUrl = normalizeSharePointUrl(targetUrl);
+            const isSharePoint = targetUrl.includes('sharepoint.com');
+
             try {
-                const separator = targetUrl.includes('?') ? '&' : '?';
-                const cacheBustedUrl = `${targetUrl}${separator}_ts=${Date.now()}`;
-                const response = await fetch(cacheBustedUrl);
-                if (!response.ok) return false;
+                const separator = normalizedUrl.includes('?') ? '&' : '?';
+                const cacheBustedUrl = `${normalizedUrl}${separator}_ts=${Date.now()}`;
+
+                let response;
+                try {
+                    response = await fetch(cacheBustedUrl, { credentials: 'include' });
+                } catch (e) {
+                    response = await fetch(cacheBustedUrl, { credentials: 'omit' });
+                }
+
+                if (!response || !response.ok) {
+                    throw new Error('HTTP_OR_CORS_BLOCKED');
+                }
 
                 const contentType = response.headers.get('content-type') || '';
-                let ok = false;
+                if (contentType.includes('text/html')) {
+                    throw new Error('SHAREPOINT_AUTH_PAGE');
+                }
 
+                let ok = false;
                 if (contentType.includes('application/json')) {
                     const jsonPayload = await response.json();
-                    // Support Power Automate JSON or direct sheets object
                     if (Array.isArray(jsonPayload)) {
                         ok = applyParsedSheets({ Projects_Schedule: jsonPayload });
                     } else if (jsonPayload.value && Array.isArray(jsonPayload.value)) {
@@ -1613,13 +1726,11 @@
                 }
 
                 if (ok) {
-                    const feedbackEl = document.getElementById('sync-feedback-box');
-                    if (feedbackEl) {
-                        const timeStr = new Date().toLocaleTimeString();
-                        feedbackEl.innerText = currentLang === 'ar'
-                            ? `✓ آخر مزامنة ناجحة من Excel: الساعة ${timeStr}`
-                            : `✓ Last successful Excel sync at ${timeStr}`;
-                    }
+                    const timeStr = new Date().toLocaleTimeString();
+                    const okMsg = currentLang === 'ar'
+                        ? `✓ تمت المزامنة بنجاح من SharePoint الساعة ${timeStr}`
+                        : `✓ Synced successfully from SharePoint at ${timeStr}`;
+                    setSyncFeedback(okMsg, false);
                     if (!silent) {
                         showToast(i18n[currentLang].toastSyncSuccess);
                     }
@@ -1627,7 +1738,37 @@
                 return ok;
             } catch (err) {
                 if (!silent) {
-                    console.warn('Cloud sync fetch failed:', err);
+                    if (isSharePoint) {
+                        const spHelperHtml = currentLang === 'ar'
+                            ? `<div class="space-y-2">
+                                <p>🔒 <strong>حماية متصفح SharePoint:</strong> المتصفح يمنع القراءة الصامتة من داخل إطار Power BI بدون جلسة دخول مباشرة. يمكنك إتمام المزامنة فوراً بضغطة واحدة:</p>
+                                <div class="flex flex-wrap gap-2 pt-1">
+                                    <a href="${normalizedUrl}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg font-bold shadow-sm">
+                                        1. تنزيل الملف من SharePoint
+                                    </a>
+                                    <button type="button" onclick="document.getElementById('excel-file-input').click()" class="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg font-bold shadow-sm">
+                                        2. تطبيق الملف على الداشبورد
+                                    </button>
+                                </div>
+                               </div>`
+                            : `<div class="space-y-2">
+                                <p>🔒 <strong>SharePoint Browser Security:</strong> Direct cross-origin fetch inside Power BI iframe is restricted by your corporate tenant. Complete sync in 2 clicks:</p>
+                                <div class="flex flex-wrap gap-2 pt-1">
+                                    <a href="${normalizedUrl}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg font-bold shadow-sm">
+                                        1. Download from SharePoint
+                                    </a>
+                                    <button type="button" onclick="document.getElementById('excel-file-input').click()" class="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg font-bold shadow-sm">
+                                        2. Load File into Dashboard
+                                    </button>
+                                </div>
+                               </div>`;
+                        setSyncFeedback(spHelperHtml, true);
+                    } else {
+                        const netErr = currentLang === 'ar'
+                            ? '⚠️ لم يتم العثور على ملف data.xlsx في مجلد الاستضافة أو تعذر الوصول للرابط.'
+                            : '⚠️ ./data.xlsx not found in hosting folder or link is unreachable.';
+                        setSyncFeedback(netErr, true);
+                    }
                 }
                 return false;
             }
@@ -1662,10 +1803,8 @@
                 if (chkInput) chkInput.checked = Boolean(cfg.autoRefresh);
 
                 const activeUrl = cfg.url || './data.xlsx';
-                // Always perform a silent sync check on page load
                 fetchAndSyncFromUrl(activeUrl, true);
 
-                // If auto-refresh is enabled, poll every 60 seconds
                 if (cfg.autoRefresh) {
                     syncIntervalTimer = setInterval(() => {
                         fetchAndSyncFromUrl(activeUrl, true);
@@ -1700,6 +1839,7 @@
             populateFilterDropdowns();
             renderAll();
             setupAutoSyncPolling();
+            initChatWelcome();
             lucide.createIcons();
         };
 
@@ -1711,6 +1851,7 @@
             applyLanguageTexts();
             populateFilterDropdowns();
             renderAll();
+            initChatWelcome();
             lucide.createIcons();
         }
 
@@ -2363,6 +2504,302 @@
             showToast(i18n[currentLang].toastTaskAdded);
         }
 
+        // ==================== SMART AI ASSISTANT CHATBOT ENGINE ====================
+        let isChatOpen = false;
+
+        function toggleChat() {
+            const win = document.getElementById('dds-chat-window');
+            isChatOpen = !isChatOpen;
+            if (isChatOpen) {
+                win.classList.remove('hidden');
+                win.classList.add('flex');
+                setTimeout(() => document.getElementById('dds-chat-input').focus(), 100);
+            } else {
+                win.classList.add('hidden');
+                win.classList.remove('flex');
+            }
+            lucide.createIcons();
+        }
+
+        function initChatWelcome() {
+            const container = document.getElementById('dds-chat-messages');
+            if (!container) return;
+            const welcomeHtml = currentLang === 'ar'
+                ? `أهلاً بك في منصة <strong>Engineering Projects DDS</strong>! 👋<br>أنا مساعدك الذكي، يمكنك سؤالي عن:<br>• <strong>بيانات المشاريع:</strong> نسب الإنجاز، المشاريع المتأخرة، المقاولين، والأعطال اليومية.<br>• <strong>طريقة الاستخدام:</strong> كيفية استخدام لوحة Kanban بالسحب والإفلات، مصفوفة RACI، أو مزامنة ملف SharePoint.`
+                : `Welcome to <strong>Engineering Projects DDS</strong>! 👋<br>I am your Smart Assistant. Ask me anything about:<br>• <strong>Live Project Data:</strong> Progress rates, delayed projects, contractors, and daily blockers.<br>• <strong>How-To Guide:</strong> Using Drag & Drop Kanban, RACI Matrix, or SharePoint Excel sync.`;
+            container.innerHTML = '';
+            appendChatMessage('bot', welcomeHtml);
+        }
+
+        function clearChatHistory() {
+            initChatWelcome();
+            lucide.createIcons();
+        }
+
+        function appendChatMessage(sender, htmlContent) {
+            const container = document.getElementById('dds-chat-messages');
+            const wrapper = document.createElement('div');
+            wrapper.className = sender === 'user'
+                ? 'flex justify-end'
+                : 'flex justify-start items-start gap-2';
+
+            if (sender === 'user') {
+                wrapper.innerHTML = `
+                    <div class="bg-blue-600 text-white rounded-2xl rounded-ee-sm px-3.5 py-2.5 max-w-[85%] shadow-sm leading-relaxed text-xs sm:text-[13px]">
+                        ${htmlContent}
+                    </div>
+                `;
+            } else {
+                wrapper.innerHTML = `
+                    <div class="w-7 h-7 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+                        <i data-lucide="bot" class="w-4 h-4"></i>
+                    </div>
+                    <div class="bg-white text-slate-800 border border-slate-200 rounded-2xl rounded-ss-sm px-3.5 py-2.5 max-w-[85%] shadow-sm leading-relaxed text-xs sm:text-[13px] space-y-1">
+                        ${htmlContent}
+                    </div>
+                `;
+            }
+
+            container.appendChild(wrapper);
+            container.scrollTop = container.scrollHeight;
+            lucide.createIcons();
+        }
+
+        function showTypingIndicator() {
+            const container = document.getElementById('dds-chat-messages');
+            const el = document.createElement('div');
+            el.id = 'dds-chat-typing';
+            el.className = 'flex justify-start items-center gap-2';
+            el.innerHTML = `
+                <div class="w-7 h-7 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center shrink-0">
+                    <i data-lucide="bot" class="w-4 h-4"></i>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-2xl px-3.5 py-2 text-xs text-slate-500 flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 bg-blue-500 rounded-full animate-bounce"></span>
+                    <span class="w-1.5 h-1.5 bg-blue-500 rounded-full animate-bounce" style="animation-delay: 0.15s"></span>
+                    <span class="w-1.5 h-1.5 bg-blue-500 rounded-full animate-bounce" style="animation-delay: 0.3s"></span>
+                </div>
+            `;
+            container.appendChild(el);
+            container.scrollTop = container.scrollHeight;
+            lucide.createIcons();
+        }
+
+        function removeTypingIndicator() {
+            const el = document.getElementById('dds-chat-typing');
+            if (el) el.remove();
+        }
+
+        function sendQuickPrompt(type) {
+            const prompts = {
+                ar: {
+                    summary: "أعطني ملخص شامل لحالة المشاريع ونسب الإنجاز",
+                    blockers: "ما هي الأعطال والعوائق اليومية في المواقع؟",
+                    kanban: "كيف أستخدم لوحة Daily Stand-up Kanban؟",
+                    sync: "كيف أقوم بمزامنة البيانات مع ملف Excel على SharePoint؟"
+                },
+                en: {
+                    summary: "Give me a summary of all projects and progress rates",
+                    blockers: "What are the active daily site blockers?",
+                    kanban: "How do I use the Daily Stand-up Kanban board?",
+                    sync: "How do I sync data with the SharePoint Excel file?"
+                }
+            };
+            const q = prompts[currentLang][type];
+            if (q) processUserQuestion(q);
+        }
+
+        function handleChatSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById('dds-chat-input');
+            const text = input.value.trim();
+            if (!text) return;
+            input.value = '';
+            processUserQuestion(text);
+        }
+
+        async function processUserQuestion(question) {
+            const safeText = question.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            appendChatMessage('user', safeText);
+            showTypingIndicator();
+
+            try {
+                const aiReply = await askGeminiAssistant(question);
+                removeTypingIndicator();
+                if (aiReply) {
+                    appendChatMessage('bot', aiReply);
+                    return;
+                }
+            } catch (e) {
+                // Fallback to local smart engine if external hosting has no API key
+            }
+
+            setTimeout(() => {
+                removeTypingIndicator();
+                const localReply = generateSmartLocalReply(question);
+                appendChatMessage('bot', localReply);
+            }, 350);
+        }
+
+        function buildDashboardContext() {
+            return JSON.stringify({
+                appName: "Engineering Projects DDS",
+                language: currentLang,
+                projects: projects.map(p => ({
+                    name: currentLang === 'ar' ? p.nameAr : p.nameEn,
+                    contractor: currentLang === 'ar' ? p.vendorAr : p.vendorEn,
+                    start: p.startDate,
+                    plannedEnd: p.endDate,
+                    forecastEnd: p.forecastDate,
+                    progress: p.progress + '%',
+                    status: p.status,
+                    pm: currentLang === 'ar' ? p.ownerAr : p.ownerEn,
+                    dailyIssue: currentLang === 'ar' ? p.dailyIssueAr : p.dailyIssueEn
+                })),
+                dailyBlockers: dailyBlockers.map(b => ({
+                    project: currentLang === 'ar' ? b.projectAr : b.projectEn,
+                    issue: currentLang === 'ar' ? b.descAr : b.descEn,
+                    severity: b.severity,
+                    owner: currentLang === 'ar' ? b.ownerAr : b.ownerEn
+                })),
+                kanbanTasks: kanbanTasks.map(t => ({
+                    task: currentLang === 'ar' ? t.titleAr : t.titleEn,
+                    project: currentLang === 'ar' ? t.projectAr : t.projectEn,
+                    status: t.status,
+                    assignee: currentLang === 'ar' ? t.assigneeAr : t.assigneeEn
+                })),
+                raciMatrix: raciData.map(r => ({
+                    phase: currentLang === 'ar' ? r.phaseAr : r.phaseEn,
+                    deptHead: r.deptHead,
+                    projectManager: r.pmoLead,
+                    siteEngineer: r.techLead,
+                    contractorPM: r.vendorPm,
+                    qaConsultant: r.qaRisk,
+                    hseOfficer: r.infoSec
+                })),
+                featuresGuide: {
+                    overviewTab: "Shows 4 KPI cards, Bar Chart for progress per project, Doughnut chart for status distribution, Slicers (filter by Project, Contractor, Status), and full Contracting Projects Schedule table with Edit button.",
+                    kanbanTab: "Agile Daily Stand-up board with 4 columns (To Do, In Progress, Blocked, Done). Supports Drag & Drop cards between columns, adding Sprint tasks, escalating daily blockers, and a 15-minute live Stand-up Timer in the header.",
+                    raciTab: "Interactive Responsibility Matrix (R=Responsible, A=Accountable, C=Consulted, I=Informed). Clicking any cell cycles its role.",
+                    excelSync: "Click 'مزامنة Excel / Excel Sync' in top bar to paste SharePoint Excel URL and click Sync Now, or import/export .xlsx files directly."
+                }
+            });
+        }
+
+        async function askGeminiAssistant(userQuestion) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            const systemPrompt = `You are the built-in Smart Assistant for 'Engineering Projects DDS', a construction & contracting executive dashboard. Answer concisely, clearly, and helpfully using HTML formatting (<br>, <strong>, bullet points •) in the user's language (${currentLang === 'ar' ? 'Arabic' : 'English'}). Base your answers strictly on this live dashboard state and user guide: ${buildDashboardContext()}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuestion }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] }
+            };
+
+            const delays = [1000, 2000, 4000];
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (response.ok) {
+                    const result = await response.json();
+                    const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (text) {
+                        return text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+                    }
+                    return null;
+                }
+                if (response.status === 429 && attempt < delays.length) {
+                    await new Promise(r => setTimeout(r, delays[attempt]));
+                    continue;
+                }
+                throw new Error('Gemini API unavailable');
+            }
+            return null;
+        }
+
+        function generateSmartLocalReply(q) {
+            const text = q.toLowerCase();
+            const isAr = currentLang === 'ar';
+
+            // 1. Delayed or At-Risk Projects
+            if (text.includes('متأخر') || text.includes('تأخير') || text.includes('مخاطر') || text.includes('delay') || text.includes('risk') || text.includes('forecast')) {
+                const risky = projects.filter(p => p.status === 'Delayed' || p.status === 'At Risk');
+                if (risky.length === 0) {
+                    return isAr ? '✅ جميع المشاريع حالياً منتظمة ولا توجد مشاريع متأخرة!' : '✅ All projects are currently On Track with no delays!';
+                }
+                const list = risky.map(p => {
+                    const name = isAr ? p.nameAr : p.nameEn;
+                    const vendor = isAr ? p.vendorAr : p.vendorEn;
+                    const issue = isAr ? p.dailyIssueAr : p.dailyIssueEn;
+                    return `• <strong>${name}</strong> (${p.progress}%) - ${vendor}<br><span class="text-rose-600">${isAr ? 'المتوقع للانتهاء:' : 'Forecast:'} ${p.forecastDate} | ${issue}</span>`;
+                }).join('<br><br>');
+                return isAr
+                    ? `⚠️ يوجد <strong>${risky.length} مشاريع</strong> تواجه تأخيراً أو تحديات:<br><br>${list}`
+                    : `⚠️ There are <strong>${risky.length} projects</strong> currently Delayed or At Risk:<br><br>${list}`;
+            }
+
+            // 2. Daily Blockers & Site Issues
+            if (text.includes('عطل') || text.includes('اعطال') || text.includes('عوائق') || text.includes('مشكلة') || text.includes('blocker') || text.includes('issue')) {
+                if (dailyBlockers.length === 0) {
+                    return isAr ? '🎉 لا توجد أعطال حرجة مسجلة بالمواقع اليوم.' : '🎉 No critical site blockers are currently active.';
+                }
+                const list = dailyBlockers.map(b => {
+                    const proj = isAr ? b.projectAr : b.projectEn;
+                    const desc = isAr ? b.descAr : b.descEn;
+                    const owner = isAr ? b.ownerAr : b.ownerEn;
+                    return `• <strong>${proj}</strong> [${b.severity}]:<br>${desc}<br><em>(${isAr ? 'المسؤول:' : 'Owner:'} ${owner})</em>`;
+                }).join('<br><br>');
+                return isAr
+                    ? `🚨 <strong>الأعطال الحرجة المسجلة اليوم (${dailyBlockers.length}):</strong><br><br>${list}<br><br>💡 يمكنك إدارة هذه الأعطال أو إغلاقها من تبويب <strong>Daily Stand-up (Kanban)</strong>.`
+                    : `🚨 <strong>Active Daily Site Blockers (${dailyBlockers.length}):</strong><br><br>${list}<br><br>💡 You can resolve or escalate blockers from the <strong>Daily Stand-up (Kanban)</strong> tab.`;
+            }
+
+            // 3. Kanban & Daily Stand-up How-To
+            if (text.includes('kanban') || text.includes('كانبان') || text.includes('سحب') || text.includes('stand') || text.includes('اجتماع') || text.includes('مهام') || text.includes('sprint')) {
+                const counts = {
+                    todo: kanbanTasks.filter(t => t.status === 'todo').length,
+                    inprogress: kanbanTasks.filter(t => t.status === 'inprogress').length,
+                    blocked: kanbanTasks.filter(t => t.status === 'blocked').length,
+                    done: kanbanTasks.filter(t => t.status === 'done').length
+                };
+                return isAr
+                    ? `📋 <strong>طريقة استخدام لوحة Daily Stand-up (Kanban):</strong><br>1. اضغط على تبويب <strong>Daily Stand-up (Kanban)</strong> في الشريط العلوي.<br>2. <strong>السحب والإفلات (Drag & Drop):</strong> اسحب أي بطاقة مهمة وأفلتها في العمود المناسب (<em>To Do, In Progress, Blocked, Done</em>) لتحديث حالتها فوراً.<br>3. <strong>مؤقت الاجتماع:</strong> استخدم مؤقت الـ 15 دقيقة في الشريط العلوي لإدارة وقت الاجتماع اليومي.<br>4. <strong>إضافة مهام أو أعطال:</strong> استخدم أزرار <em>إضافة مهمة للـ Sprint</em> أو <em>تصعيد عطل يومي</em>.<br><br>📊 <strong>إحصائيات اللوحة الحالية:</strong> قيد التنفيذ (${counts.inprogress})، متوقف (${counts.blocked})، مكتمل (${counts.done}).`
+                    : `📋 <strong>How to use the Daily Stand-up Kanban Board:</strong><br>1. Click the <strong>Daily Stand-up (Kanban)</strong> tab in the top navigation bar.<br>2. <strong>Drag & Drop:</strong> Drag any task card and drop it into <em>To Do, In Progress, Blocked, or Done</em>.<br>3. <strong>Stand-up Timer:</strong> Use the 15-minute timer in the header to time-box your daily site meeting.<br>4. <strong>Add Tasks/Blockers:</strong> Click <em>Add Sprint Task</em> or <em>Escalate Site Blocker</em>.<br><br>📊 <strong>Current Board:</strong> In Progress (${counts.inprogress}), Blocked (${counts.blocked}), Done (${counts.done}).`;
+            }
+
+            // 4. RACI Matrix How-To & Data
+            if (text.includes('raci') || text.includes('راسي') || text.includes('مسؤول') || text.includes('صلاحيات') || text.includes('ادوار') || text.includes('role')) {
+                return isAr
+                    ? `👥 <strong>شرح مصفوفة المسؤوليات (RACI Matrix):</strong><br>• <strong>R (Responsible):</strong> الجهة المنفذة للعمل.<br>• <strong>A (Accountable):</strong> المسؤول الأول والمعتمد النهائي.<br>• <strong>C (Consulted):</strong> مستشار فني يتم الرجوع إليه.<br>• <strong>I (Informed):</strong> يتم إبلاغه بالمستجدات فقط.<br><br>🖱️ <strong>ميزة تفاعلية:</strong> افتح تبويب <strong>مصفوفة المسؤوليات (RACI)</strong> واضغط على أي حرف (R/A/C/I) داخل الجدول لتغيير الدور وحفظه تلقائياً.`
+                    : `👥 <strong>RACI Responsibility Matrix Guide:</strong><br>• <strong>R (Responsible):</strong> Executes the task.<br>• <strong>A (Accountable):</strong> Final approver and owner.<br>• <strong>C (Consulted):</strong> Provides technical input.<br>• <strong>I (Informed):</strong> Kept updated on progress.<br><br>🖱️ <strong>Interactive Feature:</strong> Go to the <strong>RACI Matrix</strong> tab and click any badge to cycle roles (R → A → C → I) automatically.`;
+            }
+
+            // 5. SharePoint & Excel Sync How-To
+            if (text.includes('sharepoint') || text.includes('شير') || text.includes('مزامنة') || text.includes('sync') || text.includes('excel') || text.includes('اكسيل') || text.includes('تصدير')) {
+                return isAr
+                    ? `🔄 <strong>مزامنة وتصدير بيانات Excel من SharePoint:</strong><br>1. <strong>لتصدير البيانات:</strong> اضغط على زر <strong>تصدير Excel</strong> في الشريط العلوي لتحميل ملف <code>.xlsx</code> يضم 4 أوراق عمل كاملة.<br>2. <strong>للمزامنة من SharePoint:</strong> اضغط على زر <strong>مزامنة Excel</strong>، ضع رابط ملف SharePoint واضغط <strong>مزامنة الآن</strong> (أو اختر ملف Excel المحدث من جهازك لتطبيق التعديلات فوراً على الرسوم والجداول).`
+                    : `🔄 <strong>SharePoint Excel Sync & Export Guide:</strong><br>1. <strong>Export Dataset:</strong> Click <strong>Export Excel</strong> in the top bar to download a 4-sheet <code>.xlsx</code> workbook.<br>2. <strong>Sync from SharePoint:</strong> Click <strong>Excel Sync</strong>, paste your SharePoint Excel URL and click <strong>Sync Now</strong> (or select your updated Excel file locally to refresh all charts and tables immediately).`;
+            }
+
+            // 6. Contractors / Vendors
+            if (text.includes('مقاول') || text.includes('contractor') || text.includes('vendor') || text.includes('شركة')) {
+                const list = projects.map(p => `• <strong>${isAr ? p.vendorAr : p.vendorEn}</strong> ← ${isAr ? p.nameAr : p.nameEn} (${p.progress}%)`).join('<br>');
+                return isAr
+                    ? `🏗️ <strong>المقاولون المنفذون في الإدارة (${projects.length}):</strong><br><br>${list}<br><br>💡 يمكنك تصفية الداشبورد حسب مقاول محدد من شريط <strong>Slicers</strong> العلوي.`
+                    : `🏗️ <strong>Active Contractors (${projects.length}):</strong><br><br>${list}<br><br>💡 Filter the dashboard by a specific contractor using the top <strong>Slicers</strong> bar.`;
+            }
+
+            // 7. Projects Summary / Progress / Default Overview
+            const avg = projects.length ? Math.round(projects.reduce((s, p) => s + Number(p.progress), 0) / projects.length) : 0;
+            const projList = projects.map(p => `• <strong>${isAr ? p.nameAr : p.nameEn}</strong>: ${p.progress}% (${p.status})`).join('<br>');
+            return isAr
+                ? `📊 <strong>ملخص لوحة Engineering Projects DDS:</strong><br>• إجمالي المشاريع: <strong>${projects.length} مشاريع</strong><br>• متوسط نسبة الإنجاز: <strong>${avg}%</strong><br>• الأعطال اليومية النشطة: <strong>${dailyBlockers.length}</strong><br><br><strong>حالة المشاريع:</strong><br>${projList}<br><br>💡 يمكنك استخدام شريط <strong>Slicers</strong> للتصفية، أو زر <strong>مشروع جديد</strong> لإضافة مشروع، أو سؤالي عن أي قسم محدد!`
+                : `📊 <strong>Engineering Projects DDS Summary:</strong><br>• Total Projects: <strong>${projects.length}</strong><br>• Average Progress: <strong>${avg}%</strong><br>• Active Daily Blockers: <strong>${dailyBlockers.length}</strong><br><br><strong>Projects Breakdown:</strong><br>${projList}<br><br>💡 Use the top <strong>Slicers</strong> to filter, click <strong>New Project</strong> to add entries, or ask me about any specific tab!`;
+        }
+
         // ==================== TAB NAVIGATION & TIMER ====================
         function switchTab(tabName) {
             ['overview', 'kanban', 'raci'].forEach(t => {
@@ -2412,14 +2849,14 @@
         function showToast(message) {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
-            toast.className = 'bg-slate-900 text-white text-xs font-bold px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2 transition-all duration-300';
-            toast.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i><span>${message}</span>`;
+            toast.className = 'bg-slate-900 text-white text-xs font-bold px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2 transition-all duration-300 max-w-md';
+            toast.innerHTML = `<i data-lucide="info" class="w-4 h-4 text-amber-400 shrink-0"></i><span>${message}</span>`;
             container.appendChild(toast);
             lucide.createIcons();
             setTimeout(() => {
                 toast.style.opacity = '0';
                 setTimeout(() => toast.remove(), 300);
-            }, 3000);
+            }, 4000);
         }
     </script>
 </body>
